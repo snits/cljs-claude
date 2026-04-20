@@ -50,3 +50,46 @@
   (let [js-err  #js {:status 500}
         wrapped (sdk/wrap-error js-err)]
     (is (= "SDK error" (ex-message wrapped)))))
+
+(deftest translate-message-assistant
+  (let [js-msg #js {:type "assistant"
+                    :session_id "sess-1"
+                    :message #js {:role "assistant"
+                                  :content #js [#js {:type "text" :text "hello"}]}}
+        result (sdk/translate-message js-msg)]
+    (is (= :assistant (:type result)))
+    (is (map? result))
+    (is (= "sess-1" (:session_id result)))))
+
+(deftest translate-message-result-success
+  (let [js-msg #js {:type "result"
+                    :subtype "success"
+                    :result "the answer"
+                    :total_cost_usd 0.001
+                    :is_error false
+                    :num_turns 1}
+        result (sdk/translate-message js-msg)]
+    (is (= :result (:type result)))
+    (is (= :success (:subtype result)))
+    (is (= "the answer" (:result result)))
+    (is (= 0.001 (:total_cost_usd result)))))
+
+(deftest translate-message-result-error
+  (let [js-msg #js {:type "result"
+                    :subtype "error_max_turns"
+                    :is_error true
+                    :errors #js ["too many turns"]}
+        result (sdk/translate-message js-msg)]
+    (is (= :result (:type result)))
+    (is (= :error_max_turns (:subtype result)))
+    (is (true? (:is_error result)))))
+
+(deftest translate-message-system
+  (let [js-msg #js {:type "system"
+                    :subtype "init"
+                    :session_id "sess-1"
+                    :model "claude-haiku-4-5-20251001"}
+        result (sdk/translate-message js-msg)]
+    (is (= :system (:type result)))
+    (is (= :init (:subtype result)))
+    (is (= "claude-haiku-4-5-20251001" (:model result)))))
