@@ -152,7 +152,7 @@
 
 (deftest ^:integration send-fn-live-haiku
   (async done
-    (let [send (sdk/send-fn {})
+    (let [send (sdk/send-fn {:model "haiku"})
           ctx  {:send-fn send}]
       (-> (client/chat ctx "Reply with exactly the word 'pong'. Nothing else.")
           (p/then (fn [result]
