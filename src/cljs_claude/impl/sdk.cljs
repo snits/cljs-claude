@@ -83,7 +83,10 @@
                            :permissionMode                  "default"
                            :allowDangerouslySkipPermissions false}
                    model   (assoc :model model)
-                   api-key (assoc :env {"ANTHROPIC_API_KEY" api-key}))]
+                   api-key (assoc :env (js/Object.assign
+                                         #js {}
+                                         js/process.env
+                                         #js {"ANTHROPIC_API_KEY" api-key})))]
       (-> (p/do (let [q (agent-sdk/query #js {:prompt  prompt
                                               :options (clj->js options)})]
                   (collect-result q)))
