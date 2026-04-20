@@ -46,3 +46,48 @@
     (cond-> (assoc m :type (keyword (:type m)))
       (:subtype m) (assoc :subtype (keyword (:subtype m)))
       (:errors m)  (assoc :errors (vec (:errors m))))))
+
+(defn collect-result
+  "Iterates an async generator (the SDK's Query object), translating each
+  message. Resolves with the success result map or rejects with an ex-info
+  for error results or missing result messages."
+  [query]
+  (p/create
+    (fn [resolve reject]
+      (letfn [(step []
+                (-> (.next query)
+                    (p/then (fn [iter-result]
+                              (if (.-done iter-result)
+                                (reject (ex-info "no result message received"
+                                                 {:type :cljs-claude.error/api}))
+                                (let [msg (translate-message (.-value iter-result))]
+                                  (if (= :result (:type msg))
+                                    (if (:is_error msg)
+                                      (reject (ex-info (str "SDK error: " (:subtype msg))
+                                                       {:type    :cljs-claude.error/api
+                                                        :subtype (:subtype msg)
+                                                        :errors  (:errors msg)
+                                                        :result  msg}))
+                                      (resolve msg))
+                                    (step))))))
+                    (p/catch reject)))]
+        (step)))))
+
+(defn send-fn
+  "Factory that returns a chat-compatible function wrapping the SDK's query().
+  Accepts an options map with optional :api-key and :model keys."
+  [{:keys [api-key model]}]
+  (fn [request]
+    (let [prompt  (-> request :messages first :content)
+          options (cond-> {:maxTurns                        1
+                           :permissionMode                  "default"
+                           :allowDangerouslySkipPermissions false}
+                   model   (assoc :model model)
+                   api-key (assoc :env {"ANTHROPIC_API_KEY" api-key}))]
+      (-> (p/do (let [q (agent-sdk/query #js {:prompt  prompt
+                                              :options (clj->js options)})]
+                  (collect-result q)))
+          (p/catch (fn [err]
+                     (throw (if (instance? ExceptionInfo err)
+                              err
+                              (wrap-error err)))))))))

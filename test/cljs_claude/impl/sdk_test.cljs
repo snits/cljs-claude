@@ -1,5 +1,7 @@
 (ns cljs-claude.impl.sdk-test
-  (:require [cljs.test :refer-macros [deftest is]]
+  (:require [cljs.test :refer-macros [deftest is async]]
+            [promesa.core :as p]
+            [cljs-claude.test-util :refer [fake-query]]
             [cljs-claude.impl.sdk :as sdk]))
 
 (deftest classify-error-auth-401
@@ -93,3 +95,56 @@
     (is (= :system (:type result)))
     (is (= :init (:subtype result)))
     (is (= "claude-haiku-4-5-20251001" (:model result)))))
+
+(deftest collect-result-success
+  (async done
+    (let [msgs [#js {:type "system" :subtype "init" :session_id "s1"}
+                #js {:type "assistant" :session_id "s1"
+                     :message #js {:role "assistant"
+                                   :content #js [#js {:type "text" :text "hi"}]}}
+                #js {:type "result" :subtype "success" :result "hi"
+                     :is_error false :num_turns 1 :total_cost_usd 0.001}]
+          q (fake-query msgs)]
+      (-> (sdk/collect-result q)
+          (p/then (fn [result]
+                    (is (= :result (:type result)))
+                    (is (= :success (:subtype result)))
+                    (is (= "hi" (:result result)))
+                    (done)))
+          (p/catch (fn [err]
+                     (is false (str "unexpected rejection: " err))
+                     (done)))))))
+
+(deftest collect-result-error-subtype
+  (async done
+    (let [msgs [#js {:type "system" :subtype "init" :session_id "s1"}
+                #js {:type "result" :subtype "error_max_turns"
+                     :is_error true :num_turns 10
+                     :errors #js ["too many turns"]}]
+          q (fake-query msgs)]
+      (-> (sdk/collect-result q)
+          (p/then (fn [_]
+                    (is false "should have rejected for error result")
+                    (done)))
+          (p/catch (fn [err]
+                     (is (= :cljs-claude.error/api (:type (ex-data err))))
+                     (is (= :error_max_turns (:subtype (ex-data err))))
+                     (done)))))))
+
+(deftest collect-result-no-result-message
+  (async done
+    (let [msgs [#js {:type "system" :subtype "init" :session_id "s1"}]
+          q (fake-query msgs)]
+      (-> (sdk/collect-result q)
+          (p/then (fn [_]
+                    (is false "should have rejected when no result message")
+                    (done)))
+          (p/catch (fn [err]
+                     (is (= :cljs-claude.error/api (:type (ex-data err))))
+                     (done)))))))
+
+(deftest send-fn-returns-function
+  (is (fn? (sdk/send-fn {}))))
+
+(deftest send-fn-accepts-model-option
+  (is (fn? (sdk/send-fn {:model "claude-haiku-4-5-20251001"}))))
