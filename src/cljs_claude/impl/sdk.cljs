@@ -76,25 +76,23 @@
                     (throw (ex-info "no result message received"
                                     {:type :cljs-claude.error/api}))))))))
 
+(def ^:private defaults
+  {:maxTurns                        1
+   :permissionMode                  "default"
+   :allowDangerouslySkipPermissions false})
+
 (defn build-options
-  [{:keys [model api-key]}]
-  (cond-> {:maxTurns                        1
-           :permissionMode                  "default"
-           :allowDangerouslySkipPermissions false}
-    model   (assoc :model model)
-    api-key (assoc :env (js/Object.assign
-                         #js {}
-                         js/process.env
-                         #js {"ANTHROPIC_API_KEY" api-key}))))
+  [opts]
+  (let [{:keys [api-key]} opts
+        merged (merge defaults (dissoc opts :api-key))]
+    (cond-> merged
+      api-key (assoc :env (js/Object.assign
+                           #js {}
+                           js/process.env
+                           #js {"ANTHROPIC_API_KEY" api-key})))))
 
 (defn run-query
   [prompt opts]
   (agent-sdk/query #js {:prompt  prompt
                         :options (clj->js (build-options opts))}))
 
-(defn send-fn
-  [opts]
-  (fn [request]
-    (let [prompt (-> request :messages first :content)]
-      (-> (p/do (collect-result (run-query prompt opts)))
-          (p/catch rethrow-normalized)))))
