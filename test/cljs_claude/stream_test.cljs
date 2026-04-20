@@ -1,0 +1,62 @@
+(ns cljs-claude.stream-test
+  (:require [cljs.test :refer-macros [deftest is async]]
+            [promesa.core :as p]
+            [cljs-claude.stream :as stream]
+            [cljs-claude.test-util :refer [fake-query]]))
+
+(deftest iterate-messages-invokes-callback
+  (async done
+    (let [received (atom [])
+          msgs     [#js {:type "system" :subtype "init" :session_id "s1"}
+                    #js {:type "assistant" :session_id "s1"
+                         :message #js {:role "assistant"}}
+                    #js {:type "result" :subtype "success" :result "hi"
+                         :is_error false :num_turns 1}]]
+      (-> (stream/iterate-messages (fake-query msgs)
+                                   (fn [msg] (swap! received conj msg)))
+          (p/then (fn [_]
+                    (is (= 3 (count @received)))
+                    (is (= :system (:type (first @received))))
+                    (is (= :result (:type (last @received))))
+                    (done)))
+          (p/catch (fn [err]
+                     (is false (str "unexpected: " err))
+                     (done)))))))
+
+(deftest iterate-messages-empty-iterator
+  (async done
+    (-> (stream/iterate-messages (fake-query [])
+                                 (fn [_msg]))
+        (p/then (fn [_]
+                  (is true "should resolve for empty iterator")
+                  (done)))
+        (p/catch (fn [err]
+                   (is false (str "unexpected: " err))
+                   (done))))))
+
+(deftest stream-all-collects-messages
+  (async done
+    (let [msgs [#js {:type "system" :subtype "init" :session_id "s1"}
+                #js {:type "assistant" :session_id "s1"
+                     :message #js {:role "assistant"}}
+                #js {:type "result" :subtype "success" :result "hi"
+                     :is_error false :num_turns 1}]]
+      (-> (stream/stream-all (fake-query msgs))
+          (p/then (fn [messages]
+                    (is (= 3 (count messages)))
+                    (is (= :system (:type (first messages))))
+                    (is (= :result (:type (last messages))))
+                    (done)))
+          (p/catch (fn [err]
+                     (is false (str "unexpected: " err))
+                     (done)))))))
+
+(deftest stream-all-empty-iterator
+  (async done
+    (-> (stream/stream-all (fake-query []))
+        (p/then (fn [messages]
+                  (is (= [] messages))
+                  (done)))
+        (p/catch (fn [err]
+                   (is false (str "unexpected: " err))
+                   (done))))))
