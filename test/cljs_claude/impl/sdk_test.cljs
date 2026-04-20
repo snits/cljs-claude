@@ -45,3 +45,8 @@
     (is (= :cljs-claude.error/api (:type (ex-data wrapped))))
     (is (= 500 (:status (ex-data wrapped))))
     (is (= js-err (:sdk-error (ex-data wrapped))))))
+
+(deftest wrap-error-missing-message-fallback
+  (let [js-err  #js {:status 500}
+        wrapped (sdk/wrap-error js-err)]
+    (is (= "SDK error" (ex-message wrapped)))))
