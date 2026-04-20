@@ -20,20 +20,9 @@
           :jvm-opts    ["-Djdk.attach.allowAttachSelf"]
           :main-opts   ["-m" "nrepl.cmdline" "--port" "7888"]}
 
-  ;; clojure -X:jar
-  ;; :sync-pom intentionally omitted: depstar 2.x syncs its own transitive
-  ;; classpath (e.g. org.clojure/clojure) into the target pom. We curate
-  ;; pom.xml by hand; depstar just assembles the jar using whatever pom.xml
-  ;; contains.
-  :jar {:replace-deps {com.github.seancorfield/depstar {:mvn/version "2.1.303"}}
-        :exec-fn      hf.depstar/jar
-        :exec-args    {:group-id    "io.github.snits"
-                       :artifact-id "cljs-claude"
-                       :version     "0.1.0"
-                       :jar         "cljs-claude.jar"}}
-
-  ;; CLOJARS_USERNAME=... CLOJARS_PASSWORD=... clojure -X:deploy
-  :deploy {:extra-deps {slipset/deps-deploy {:mvn/version "0.2.2"}}
-           :exec-fn    deps-deploy.deps-deploy/deploy
-           :exec-args  {:installer :remote
-                        :artifact  "cljs-claude.jar"}}}}
+  ;; clj -T:build jar      — build jar + generate pom.xml
+  ;; clj -T:build install  — install to local maven
+  ;; clj -T:build deploy   — push to Clojars
+  :build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.7"}
+                 slipset/deps-deploy           {:mvn/version "0.2.2"}}
+          :ns-default build}}}

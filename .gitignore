@@ -13,10 +13,12 @@ session-handoff.md
 # shadow-cljs + Clojure build artifacts
 .shadow-cljs/
 out/
+target/
 dist/
 node_modules/
 .cpcache/
 .nrepl-port
+pom.xml
 *.jar
 pom.xml.asc
 
