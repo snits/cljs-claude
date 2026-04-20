@@ -2,7 +2,8 @@
   (:require [cljs.test :refer-macros [deftest is async]]
             [promesa.core :as p]
             [cljs-claude.test-util :refer [fake-query]]
-            [cljs-claude.impl.sdk :as sdk]))
+            [cljs-claude.impl.sdk :as sdk]
+            [cljs-claude.client :as client]))
 
 (deftest classify-error-auth-401
   (is (= :cljs-claude.error/auth
@@ -148,3 +149,18 @@
 
 (deftest send-fn-accepts-model-option
   (is (fn? (sdk/send-fn {:model "claude-haiku-4-5-20251001"}))))
+
+(deftest ^:integration send-fn-live-haiku
+  (async done
+    (let [send (sdk/send-fn {})
+          ctx  {:send-fn send}]
+      (-> (client/chat ctx "Reply with exactly the word 'pong'. Nothing else.")
+          (p/then (fn [result]
+                    (is (= :result (:type result)))
+                    (is (= :success (:subtype result)))
+                    (is (string? (:result result)))
+                    (done)))
+          (p/catch (fn [err]
+                     (is false (str "live call failed: "
+                                    (or (ex-message err) err)))
+                     (done)))))))
