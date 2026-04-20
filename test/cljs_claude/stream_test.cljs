@@ -60,3 +60,33 @@
         (p/catch (fn [err]
                    (is false (str "unexpected: " err))
                    (done))))))
+
+(deftest ^:integration stream-live-haiku
+  (async done
+    (let [received (atom [])]
+      (-> (stream/stream {:on-message (fn [msg] (swap! received conj msg))
+                          :model      "haiku"}
+                         "Reply with exactly 'pong'.")
+          (p/then (fn [_]
+                    (is (pos? (count @received))
+                        "should have received at least one message")
+                    (is (some #(= :result (:type %)) @received)
+                        "should include a result message")
+                    (done)))
+          (p/catch (fn [err]
+                     (is false (str "live stream failed: "
+                                    (or (ex-message err) err)))
+                     (done)))))))
+
+(deftest ^:integration stream-all-live-haiku
+  (async done
+    (-> (stream/stream-all {:model "haiku"}
+                           "Reply with exactly 'pong'.")
+        (p/then (fn [messages]
+                  (is (pos? (count messages)))
+                  (is (some #(= :result (:type %)) messages))
+                  (done)))
+        (p/catch (fn [err]
+                   (is false (str "live stream-all failed: "
+                                  (or (ex-message err) err)))
+                   (done))))))
