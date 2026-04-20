@@ -1,6 +1,7 @@
 {:paths ["src"]
 
- :deps {funcool/promesa {:mvn/version "11.0.678"}}
+ :deps {funcool/promesa              {:mvn/version "11.0.678"}
+         applied-science/js-interop   {:mvn/version "0.4.2"}}
 
  :aliases
  {;; shadow-cljs transitively pins clojure + clojurescript at compatible

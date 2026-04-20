@@ -1,6 +1,7 @@
 (ns cljs-claude.stream-test
   (:require [cljs.test :refer-macros [deftest is async]]
             [promesa.core :as p]
+            [cljs-claude.impl.sdk :as sdk]
             [cljs-claude.stream :as stream]
             [cljs-claude.test-util :refer [fake-query]]))
 
@@ -12,7 +13,7 @@
                          :message #js {:role "assistant"}}
                     #js {:type "result" :subtype "success" :result "hi"
                          :is_error false :num_turns 1}]]
-      (-> (stream/iterate-messages (fake-query msgs)
+      (-> (sdk/iterate-messages (fake-query msgs)
                                    (fn [msg] (swap! received conj msg)))
           (p/then (fn [_]
                     (is (= 3 (count @received)))
@@ -25,7 +26,7 @@
 
 (deftest iterate-messages-empty-iterator
   (async done
-    (-> (stream/iterate-messages (fake-query [])
+    (-> (sdk/iterate-messages (fake-query [])
                                  (fn [_msg]))
         (p/then (fn [_]
                   (is true "should resolve for empty iterator")

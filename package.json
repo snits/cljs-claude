@@ -5,5 +5,8 @@
   "private": true,
   "devDependencies": {
     "shadow-cljs": "3.4.4"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.2.114"
   }
 }
