@@ -21,8 +21,10 @@
                  (js/process.exit 1)))))
 
 (defn- run-live-trial [n seed]
-  (let [root-ctx (sdk/context {:model "sonnet"})
-        sub-ctx  (sdk/context {:model "haiku"})
+  ;; :tools [] disables the CLI's built-in tools, keeping every call a
+  ;; pure single-turn text generation (maxTurns is 1).
+  (let [root-ctx (sdk/context {:model "sonnet" :tools []})
+        sub-ctx  (sdk/context {:model "haiku" :tools []})
         {:keys [document truth]} (taskgen/generate {:seed seed})]
     (println "trial" n "starting, seed" seed
              "truth" (pr-str truth))
