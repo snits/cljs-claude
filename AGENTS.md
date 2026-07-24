@@ -1,14 +1,15 @@
 # Agent Instructions
 
-This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
+This project uses **kata** for issue tracking. Run `kata quickstart` for the full agent contract.
 
 ## Quick Reference
 
 ```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work atomically
-bd close <id>         # Complete work
+kata ready --agent                     # Find available work
+kata show <ref> --agent                # View issue details
+kata claim <ref>                       # Take ownership (atomic; fails if already owned)
+kata comment <ref> --body "..."        # Add a comment
+kata close <ref> --done --message "<scope + verification>" --commit <sha>
 ```
 
 ## Non-Interactive Shell Commands
@@ -35,25 +36,25 @@ cp -rf source dest          # NOT: cp -r source dest
 - `apt-get` - use `-y` flag
 - `brew` - use `HOMEBREW_NO_AUTO_UPDATE=1` env var
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
-## Beads Issue Tracker
+## Kata Issue Tracker
 
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+Project resolution comes from the committed `.kata.toml` (project `cljs-claude`) — kata commands run from anywhere in this tree, including worktrees, with no flags.
 
-### Quick Reference
+### Creating issues and relationships
 
 ```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
+kata create "Title" --agent                          # New issue
+kata create "Subtask" --parent <ref>                 # Sub-task of <ref>
+kata edit <ref> --blocked-by <other>                 # <other> must finish first
+kata edit <ref> --related <other>                    # Context link, no ordering
 ```
 
 ### Rules
 
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+- Use kata for ALL project-level task tracking; issue refs are short_ids (e.g. `abc4`)
+- Issues are open or closed — there is no in-progress status; `kata claim <ref>` signals active work
+- Default to `--agent` for reads and mutations; `--json` only when scripting
+- Close requires substantive prose plus typed `--evidence` (`--commit`, `--test`, `--pr`); if work is incomplete, label `needs-review` and comment what remains instead of closing
 
 ## Session Completion
 
@@ -79,4 +80,3 @@ bd close <id>         # Complete work
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
-<!-- END BEADS INTEGRATION -->

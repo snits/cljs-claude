@@ -10,25 +10,27 @@ This file provides instructions and context for AI coding agents working on this
 - **Process overhead:** Minimal. Pragmatic over enterprise.
 - **Default approach:** Translate-at-the-boundary (JS → CLJS data at the interop edge), immutable data, REPL-driven development. TDD per Jerry's global rules still applies.
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
-## Beads Issue Tracker
+## Kata Issue Tracker
 
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+This project uses **kata** for issue tracking (`.kata.toml` binds this tree to project `cljs-claude`).
 
 ### Quick Reference
 
 ```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
+kata quickstart                        # Full agent contract — run at session start
+kata ready --agent                     # Find available work
+kata show <ref> --agent                # View issue details
+kata claim <ref>                       # Take ownership (atomic)
+kata comment <ref> --body "..."        # Add a comment
+kata close <ref> --done --message "<scope + verification>" --commit <sha>
 ```
 
 ### Rules
 
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+- Use kata for ALL project-level task tracking; issue refs are short_ids (e.g. `abc4`)
+- Default to `--agent` for reads and mutations; `--json` only when scripting
+- Close requires substantive prose plus typed `--evidence` (`--commit`, `--test`, `--pr`)
+- TodoWrite is fine for ephemeral session-level progress; kata is the system of record
 
 ## Session Completion
 
@@ -54,7 +56,6 @@ bd close <id>         # Complete work
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
-<!-- END BEADS INTEGRATION -->
 
 
 ## Build & Test
