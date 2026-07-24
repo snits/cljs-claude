@@ -1,7 +1,7 @@
 ;; shadow-cljs consumes deps.edn for Clojure dependencies.
 ;; CLJS/shadow-cljs itself is provided by the npm package.
 
-{:deps   {:aliases [:dev :test]}
+{:deps   {:aliases [:dev :test :spike]}
 
  :nrepl  {:port 7889}
 
@@ -9,4 +9,8 @@
  {:test {:target    :node-test
          :output-to "out/node-tests.js"
          :ns-regexp "-test$"
-         :autorun   true}}}
+         :autorun   true}
+
+  :rlm-spike {:target    :node-script
+              :main      rlm.main/-main
+              :output-to "out/rlm-spike.js"}}}
