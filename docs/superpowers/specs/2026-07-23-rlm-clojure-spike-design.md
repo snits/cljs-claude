@@ -46,8 +46,9 @@ Four small namespaces under `spike/rlm/`:
    - `prompt` bound as a var (the task document)
    - `(llm text)` → promesa promise via `cljs-claude.client/chat` on a haiku
      context
-   - `(store! 'name value)` → defs a value into the SCI env from inside
-     promise chains
+   - `(store! k v)` / `(fetch k)` → keyword-keyed store persisting values
+     across turns, usable from inside promise chains (plain `def` works
+     for synchronous values; async results need `store!`)
    - `(final! answer)` → terminates the loop
    - stdout captured via SCI print bindings, truncated to ~2k chars
 3. **driver** — the RLM loop. System prompt is a Clojure-flavored port of the
@@ -68,7 +69,8 @@ SCI cannot block, so the REPL protocol differs from the paper's Python:
 - Each code block's **last expression is awaited by the driver** if it is a
   promise.
 - The model persists intermediate results with `store!` inside
-  `p/then`/`p/let` chains.
+  `p/then`/`p/let` chains and reads them back with `fetch` on later
+  turns.
 
 This is honestly different from the reference implementation and is part of
 what the spike tests: can Claude drive a promise-based REPL protocol
