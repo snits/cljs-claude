@@ -47,7 +47,12 @@
   (-> (p/loop [n 1 acc []]
         (if (> n 5)
           acc
-          (p/let [r (run-live-trial n (+ 41 n))]
+          (p/let [r (-> (run-live-trial n (+ 41 n))
+                        (p/catch
+                          (fn [err]
+                            (println "trial" n "FAILED:" (ex-message err))
+                            {:completed? false :correct? false
+                             :iterations [] :error (ex-message err)})))]
             (p/recur (inc n) (conj acc r)))))
       (p/then (fn [trials]
                 (let [verdict (report/summarize trials)]
@@ -58,6 +63,9 @@
                  (js/process.exit 1)))))
 
 (defn -main [& args]
+  (js/process.on "unhandledRejection"
+                 (fn [reason _promise]
+                   (println "unhandled rejection (continuing):" (str reason))))
   (case (first args)
     "smoke"  (smoke)
     "trial"  (-> (run-live-trial 0 (js/parseInt (or (second args) "42")))
