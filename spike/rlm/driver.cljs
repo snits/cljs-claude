@@ -37,7 +37,8 @@
                                     :value  (util/truncate (pr-str value)
                                                            output-limit)
                                     :stdout (util/truncate stdout output-limit)
-                                    :error  error})]
+                                    :error  (some-> error
+                                                    (util/truncate output-limit))})]
                 (if (env/final e)
                   {:answer     (env/final e)
                    :iterations history'

@@ -63,3 +63,17 @@
                   (is (nil? answer))
                   (is (= driver/max-iters (count iterations)))
                   (done))))))
+
+(deftest oversized-error-truncated
+  (async done
+    (-> (driver/run-trial
+         {:document "doc" :query "q" :llm-fn fake-llm
+          :root-chat-fn
+          (scripted ["```clojure\n(throw (ex-info (apply str (repeat 3000 \"x\")) {}))\n```"
+                     "```clojure\n(final! \"ok\")\n```"])})
+        (p/then (fn [{:keys [iterations]}]
+                  (let [err (:error (first iterations))]
+                    (is (string? err))
+                    (is (<= (count err) 2050))
+                    (is (re-find #"truncated" err)))
+                  (done))))))
